@@ -4650,7 +4650,7 @@ async function saveInvImage(){
   const src=document.getElementById('inv-preview')?.firstElementChild;
   if(!src){showToast('ยังไม่มีบิล — เลือกห้องก่อน','err');return;}
   showLoad('กำลังสร้างรูป...');
-  const W=773;
+  const W=550; // กว้างเท่าบิลบนจอ iPad (ตารางกระชับ) — PDF ส่ง LINE ยังใช้ 773
   const wrapper=document.createElement('div');
   wrapper.style.cssText='position:absolute;left:-9999px;top:0;width:'+W+'px;background:#fff;';
   const el=src.cloneNode(true);

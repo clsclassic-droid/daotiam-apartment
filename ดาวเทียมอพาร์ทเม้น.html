@@ -440,6 +440,7 @@ hr.div{border:none;border-top:1px solid var(--border);margin:12px 0}
           <button class="btn btn-sm" onclick="window.print()"><i class="ti ti-printer"></i> พิมพ์</button>
           <button class="btn btn-sm" id="inv-line-btn" onclick="sendLineInv()" style="display:none;background:#06c755;border-color:#06c755;color:#fff"><i class="ti ti-brand-line"></i> ส่ง LINE</button>
           <button class="btn btn-sm" onclick="sendLineAllInv()" style="background:#06c755;border-color:#06c755;color:#fff;opacity:.85"><i class="ti ti-brand-line"></i> ส่งทุกห้อง LINE</button>
+          <button class="btn btn-sm" onclick="saveInvImage()"><i class="ti ti-photo"></i> เซฟรูป</button>
         </div>
         <div id="inv-tenant-warn" style="display:none;margin-bottom:12px;padding:10px 14px;background:#FFF3E0;border:1px solid #FFB74D;border-radius:8px;color:#8a5300;font-size:13px"></div>
         <div id="inv-preview"></div>
@@ -2721,6 +2722,8 @@ async function renderInv(){
   _invMeterCache={meterData,monthKey,monthName,invDate,_room:room,_extras:extras,_tenantMismatch,rates:_invRates};
   const m=meterData.find(x=>String(x.room)===String(room));
   const mDate=m?.currDate||document.getElementById('inv-mdate').value;
+  // ช่อง "วันที่จดมิเตอร์" ให้ตรงกับวันที่ที่บันทึกไว้ในหน้ามิเตอร์ (บิลใช้วันนี้)
+  if(m?.currDate){const _md=parseCheckinDate(m.currDate);if(_md)document.getElementById('inv-mdate').value=String(_md.getDate()).padStart(2,'0')+'/'+String(_md.getMonth()+1).padStart(2,'0')+'/'+String(_md.getFullYear()).slice(-2);}
   // โชว์/ซ่อนปุ่มแก้ไข
   const editBtn=document.getElementById('inv-edit-btn');
   if(editBtn) editBtn.style.display=existingInvoice?'':'none';
@@ -4641,6 +4644,41 @@ async function renderMhRoom(){
   new Chart(document.getElementById('mh-room-water-chart'),{type:'line',data:{labels:chartLabels,datasets:[{label:'น้ำ',data:chartW,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.08)',fill:true,tension:0.3,pointRadius:2,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},maxRotation:45,autoSkip:true,maxTicksLimit:12}},y:{ticks:{font:{size:9}},beginAtZero:true}}}});
 }
 
+
+// ===== เซฟบิลเป็นรูป (PNG) =====
+async function saveInvImage(){
+  const src=document.getElementById('inv-preview')?.firstElementChild;
+  if(!src){showToast('ยังไม่มีบิล — เลือกห้องก่อน','err');return;}
+  showLoad('กำลังสร้างรูป...');
+  const W=773;
+  const wrapper=document.createElement('div');
+  wrapper.style.cssText='position:absolute;left:-9999px;top:0;width:'+W+'px;background:#fff;';
+  const el=src.cloneNode(true);
+  el.style.setProperty('max-width',W+'px','important');el.style.setProperty('width','100%','important');el.style.setProperty('box-sizing','border-box','important');
+  wrapper.appendChild(el);document.body.appendChild(wrapper);
+  let blob=null;
+  try{
+    await new Promise(r=>setTimeout(r,300));
+    const canvas=await html2canvas(wrapper,{scale:2,useCORS:true,backgroundColor:'#ffffff',logging:false,scrollX:0,scrollY:0});
+    blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+  }catch(e){showToast('สร้างรูปไม่สำเร็จ: '+e.message,'err');}
+  finally{try{document.body.removeChild(wrapper);}catch(e){}hideLoad();}
+  if(!blob)return;
+  const room=String(document.getElementById('inv-room')?.value||'').padStart(2,'0');
+  const mk=_invMeterCache?.monthKey||'';
+  const mLbl=mk?MTH[parseInt(mk.slice(5))-1].replace(/\./g,'')+(parseInt(mk.slice(0,4))+543):'';
+  const fname=`บิล-ห้อง${room}-${mLbl}.png`;
+  const file=new File([blob],fname,{type:'image/png'});
+  // iPad/มือถือ: เปิดเมนูแชร์ → "บันทึกรูปภาพ" / คอม: ดาวน์โหลด
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:fname});return;}
+    catch(e){if(e.name==='AbortError')return;}
+  }
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+  showToast('✓ เซฟรูปแล้ว');
+}
 
 // ===== LINE MESSAGING =====
 async function htmlToPdfBlob(htmlEl,A4W=773){

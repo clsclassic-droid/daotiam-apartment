@@ -2442,12 +2442,37 @@ function calcMC(room){
   const ep=parseFloat(document.getElementById('ep-'+room)?.value||0),ec=parseFloat(document.getElementById('ec-'+room)?.value||0);
   const wp=parseFloat(document.getElementById('wp-'+room)?.value||0),wc=parseFloat(document.getElementById('wc-'+room)?.value||0);
   const el=document.getElementById('mc-'+room);if(!el)return;
-  if(ec>ep&&wc>wp){const eU=Math.round(ec-ep),wU=Math.round(wc-wp),eC=Math.round(eU*ELEC),wC=Math.round(wU*WATER);el.textContent=`ไฟ ${eU}×${ELEC} + น้ำ ${wU}×${WATER} = ${fmtN(RENT+eC+wC)} บาท`;el.style.color='var(--green)';}
-  else{el.textContent='กรอกเลขมิเตอร์เพื่อคำนวณ';el.style.color='var(--t3)';}
+  const warn=meterWarnings(room,ep,ec,wp,wc);
+  let html='';
+  if(ec>=ep&&wc>=wp&&(ec>ep||wc>wp)){const eU=Math.round(ec-ep),wU=Math.round(wc-wp),eC=Math.round(eU*ELEC),wC=Math.round(wU*WATER);html=`<span style="color:var(--green)">ไฟ ${eU}×${ELEC} + น้ำ ${wU}×${WATER} = ${fmtN(RENT+eC+wC)} บาท</span>`;}
+  else if(!warn.length){html='<span style="color:var(--t3)">กรอกเลขมิเตอร์เพื่อคำนวณ</span>';}
+  el.innerHTML=html+warn.map(w=>`<div style="margin-top:4px;padding:5px 7px;border-radius:6px;background:${w.lvl==='err'?'#FDECEC':'#FFF3E0'};color:${w.lvl==='err'?'#A32D2D':'#8a5300'};font-size:10px;line-height:1.5">⚠️ ${w.msg}${w.fix!=null?` <button class="btn btn-sm" style="font-size:10px;padding:1px 6px;margin-left:4px" onclick="document.getElementById('${w.id}').value='${w.fix}';calcMC(${room})">แก้เป็น ${fmtN1(w.fix)}</button>`:''}</div>`).join('');
+}
+// ตรวจเลขมิเตอร์ผิดปกติ: เลขใหม่ < เลขเก่า (มักเกิดตอนมิเตอร์ข้ามหลักหมื่น แล้วเลข 1 ตัวหน้าหาย) / หน่วยสูงผิดปกติ
+const METER_MAX_ELEC=600, METER_MAX_WATER=30; // สูงสุดที่เคยใช้จริง ~495 / ~24 หน่วย
+function meterWarnings(room,ep,ec,wp,wc){
+  const out=[];
+  const chk=(kind,p,c,id,max)=>{
+    if(!(c>0)||!(p>0))return;
+    if(c<p){
+      // ลองเติมหลักหมื่น/แสนข้างหน้า เพื่อหาเลขที่น่าจะถูก
+      let fix=null;for(const add of [10000,100000]){const f=Math.round((c+add)*10)/10;if(f>=p&&f-p<=max){fix=f;break;}}
+      out.push({lvl:'err',id,fix,msg:`${kind}ใหม่ (${fmtN1(c)}) น้อยกว่าเลขเก่า (${fmtN1(p)})${fix!=null?' — มิเตอร์อาจข้ามหลักหมื่น':''}`});
+    }else if(c-p>max){
+      out.push({lvl:'warn',id,fix:null,msg:`${kind}ใช้ ${fmtN1(Math.round((c-p)*10)/10)} หน่วย สูงผิดปกติ — ตรวจเลขอีกครั้ง`});
+    }
+  };
+  chk('ไฟ',ep,ec,'ec-'+room,METER_MAX_ELEC);
+  chk('น้ำ',wp,wc,'wc-'+room,METER_MAX_WATER);
+  return out;
 }
 async function saveMeters(){
   const month=document.getElementById('meter-sel').value;
   const allRooms=[...Array.from({length:21},(_,i)=>i+1),22];
+  // เตือนก่อนบันทึก ถ้ามีห้องที่เลขผิดปกติ
+  const _bad=[];
+  allRooms.forEach(r=>{const g=id=>parseFloat(document.getElementById(id+r)?.value||0);meterWarnings(r,g('ep-'),g('ec-'),g('wp-'),g('wc-')).forEach(w=>_bad.push(`ห้อง ${r}: ${w.msg}`));});
+  if(_bad.length&&!confirm(`⚠️ พบเลขมิเตอร์ผิดปกติ ${_bad.length} รายการ\n\n${_bad.join('\n')}\n\nกด "ยกเลิก" เพื่อกลับไปแก้ / กด "ตกลง" ถ้าตรวจแล้วถูกต้อง`))return;
   const data=allRooms.map(room=>({room,elecPrev:parseFloat(document.getElementById('ep-'+room)?.value||0),elecCurr:parseFloat(document.getElementById('ec-'+room)?.value||0),waterPrev:parseFloat(document.getElementById('wp-'+room)?.value||0),waterCurr:parseFloat(document.getElementById('wc-'+room)?.value||0),prevDate:document.getElementById('pd-'+room)?.value||'',currDate:document.getElementById('cd-'+room)?.value||''})).filter(m=>m.elecCurr>0||m.waterCurr>0);
   const res=await apiPost({action:'saveMeters',month,meters:data},'กำลังบันทึกมิเตอร์...');
   if(res?.success)showToast('✓ บันทึกมิเตอร์ '+res.count+' ห้องแล้ว');

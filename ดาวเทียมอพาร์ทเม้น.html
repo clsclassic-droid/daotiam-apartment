@@ -1805,6 +1805,11 @@ function populateSels(){
     }
   }
   ['meter-sel','ov-sel'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=opts;});
+  // หน้ามิเตอร์: วันที่ 1–10 = ช่วงจดมิเตอร์ปิดเดือนที่แล้ว → เลือกเดือนก่อนหน้าเป็นค่าเริ่มต้น
+  if(now.getDate()<=10){
+    const pm=now.getMonth()===0?(cy-1)+'_12':cy+'_'+String(now.getMonth()).padStart(2,'0');
+    const ms=document.getElementById('meter-sel');if(ms)ms.value=pm;
+  }
   buildFinTabs();
 }
 function buildFinTabs(){

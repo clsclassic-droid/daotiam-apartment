@@ -2707,7 +2707,7 @@ function buildInvHTML(rn,t,m,month,invDate,mDate,vacant,extras=[],checkoutDate='
         <tr><td colspan="4" style="border:1px solid #333;padding:7px 9px;text-align:center;font-weight:600">จำนวนเงินรวมทั้งสิ้น (บาท)</td><td style="border:1px solid #333;padding:7px 9px;text-align:right;font-weight:700;font-size:15px">${vacant?'—':fmt2(total)}</td></tr>
       </tbody>
     </table>
-    <div style="font-size:12px;line-height:1.9"><div style="font-weight:700;text-decoration:underline">หมายเหตุ</div>1. กรุณาชำระภายในวันที่ 1-5 ของเดือน<br>2. หากชำระเกินกำหนด ปรับวันละ 50.- หลังวันที่ 10 ปรับวันละ 100.-<br>3. กรุณาโอนเงินเข้าบัญชีธนาคารทหารไทยธนชาติ ttb เลขที่บัญชี 629-7-17118-0<br>นายโสภณ ภิญโญศาสตร์ และส่งหลักฐานการโอนเข้าไลน์ (ID Line : SissyKiss.Shop)</div>
+    <div style="font-size:12px;line-height:1.9"><div style="font-weight:700;text-decoration:underline">หมายเหตุ</div>1. กรุณาชำระภายในวันที่ 1-5 ของเดือน<br>2. หากชำระเกินกำหนด ปรับวันละ 50.- หลังวันที่ 10 ปรับวันละ 100.-<br>3. กรุณาโอนเงินเข้าบัญชีธนาคารทหารไทยธนชาติ ttb เลขที่บัญชี 629-7-17118-0<br>นายโสภณ ภิญโญศาสตร์ และส่งสลิปผ่านแชท LINE ของอพาร์ทเม้นได้เลยค่ะ</div>
   </div>`;
 }
 let _invMeterCache=null;
@@ -3650,7 +3650,7 @@ function showCheckoutInvoice(d){
         <tr style="background:#f9f9f9"><td colspan="4" style="border:1px solid #333;padding:7px 9px;text-align:center;font-weight:700">${net>=0?'ผู้เช่าต้องจ่ายเพิ่ม':'คืนเงินผู้เช่า'} (บาท)</td><td style="border:1px solid #333;padding:7px 9px;text-align:right;font-weight:700;font-size:15px;color:${net>=0?'#A32D2D':'#0F6E56'}">${fmt2(Math.abs(net))}</td></tr>
       </tbody>
     </table>
-    <div style="font-size:12px;line-height:1.9"><div style="font-weight:700;text-decoration:underline">หมายเหตุ</div>1. ${net>=0?'กรุณาชำระยอดคงเหลือ':'อพาร์ทเม้นจะคืนเงินประกันส่วนที่เหลือ'}<br>2. โอนเงินเข้าบัญชี TTB 629-7-17118-0 นายโสภณ ภิญโญศาสตร์ และส่งหลักฐานไลน์ SissyKiss.Shop</div>
+    <div style="font-size:12px;line-height:1.9"><div style="font-weight:700;text-decoration:underline">หมายเหตุ</div>1. ${net>=0?'กรุณาชำระยอดคงเหลือ':'อพาร์ทเม้นจะคืนเงินประกันส่วนที่เหลือ'}<br>2. โอนเงินเข้าบัญชี TTB 629-7-17118-0 นายโสภณ ภิญโญศาสตร์ และส่งสลิปผ่านแชท LINE ของอพาร์ทเม้นได้เลยค่ะ</div>
   </div>`;
   document.getElementById('receipt-content').innerHTML=html;
   document.querySelector('#mo-receipt .mo-title').innerHTML='<i class="ti ti-file-invoice" style="color:var(--green)"></i> ใบแจ้งหนี้ย้ายออก';
